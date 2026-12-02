@@ -128,7 +128,7 @@ a.read{font-size:13px;color:var(--blue)}
     var a = el('a', null, best.p.title); if (safe(best.p.url)) { a.href = best.p.url; a.target = '_blank'; a.rel = 'noopener'; }
     take.append(a, ', up ', el('b', null, fmtInt(best.c.imp)), ' impressions.');
   }
-  (function(){ var u = new Date(D.updated + 'T12:00:00'); var n = new Date(u.getFullYear(), u.getMonth() + (u.getDate() < 5 ? 0 : 1), 5, 12);
+  (function(){ var u = new Date(D.updated + 'T12:00:00'); var fm = function(y, m){ var d = new Date(y, m, 1, 12); d.setDate(1 + (8 - d.getDay()) % 7); return d; }; var n = fm(u.getFullYear(), u.getMonth()); if (n <= u) n = fm(u.getFullYear(), u.getMonth() + 1);
   document.getElementById('updated').textContent = 'Last updated ' + fd(D.updated, { month: 'long', day: 'numeric', year: 'numeric' }) + ' · next refresh ' + n.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + ' · data from Google Search Console'; })();
 
   var sel = document.getElementById('author');
