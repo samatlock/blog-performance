@@ -65,6 +65,13 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:600}
 a.read{font-size:13px;color:var(--blue)}
 .foot{font-size:13px;color:var(--muted)}
+.hl{display:inline-flex;align-items:center;gap:4px}
+.info{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--muted);background:transparent;color:var(--muted);font:600 11px/1 inherit;font-family:inherit;cursor:help}
+.info:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.info .tt{display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;width:240px;white-space:normal;text-align:left;font-weight:400;font-size:12px;line-height:1.4;color:var(--fg);background:var(--card);border:1px solid var(--line);box-shadow:0 4px 16px rgba(14,20,37,.12);border-radius:var(--radius);padding:8px 10px}
+.info:hover .tt,.info:focus .tt{display:block}
+.recs{margin:0;padding:12px 14px 12px 32px;border-radius:var(--radius);background:color-mix(in srgb,var(--blue) 8%,transparent);display:flex;flex-direction:column;gap:6px;font-size:14px}
+.recs b{color:var(--blue)}
 .pager{display:flex;align-items:center;justify-content:center;gap:16px;font-size:14px;color:var(--muted)}
 .pager button{font:inherit;font-size:14px;padding:6px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--card);color:var(--blue);cursor:pointer}
 .pager button:disabled{opacity:.4;cursor:default}
@@ -86,7 +93,7 @@ a.read{font-size:13px;color:var(--blue)}
       <span class="key">Badges compare the latest month with the one before. Click a post for its full chart.</span>
     </p>
   </div>
-  <div class="head" aria-hidden="true"><span>Post</span><span>Impressions</span><span>Clicks</span><span>Avg position</span><span></span></div>
+  <div class="head"><span>Post</span><span class="hl">Impressions <button type="button" class="info" aria-label="What is an impression?">i<span class="tt" role="tooltip">How many times the post showed up in Google search results for the month, even if nobody clicked it.</span></button></span><span class="hl">Clicks <button type="button" class="info" aria-label="What is a click?">i<span class="tt" role="tooltip">How many times someone clicked through from Google search results to the post that month.</span></button></span><span class="hl">Avg position <button type="button" class="info" aria-label="What is average position?">i<span class="tt" role="tooltip">Where the post usually ranked in Google results, averaged across searches. 1 is the top result, 1 to 10 is page one, and lower numbers are better.</span></button></span><span></span></div>
   <div class="list" id="list"></div>
   <nav class="pager" id="pager" aria-label="Pages"><button type="button" id="prev">‹ Previous</button><span id="pageinfo"></span><button type="button" id="next">Next ›</button></nav>
 </div>
@@ -212,6 +219,17 @@ a.read{font-size:13px;color:var(--blue)}
     });
     w.append(t); return w;
   }
+  function recs(p, rows) {
+    var out = [], c = change(p.url), imp = p.impressions || 0, pos = p.position, ctr = p.ctr || 0;
+    if (p.yoast_seo === 'red') out.push([1, 'Get Yoast SEO to green', 'It reads red. Open the post in WordPress and work through the Yoast SEO checks, starting with the keyphrase in the title, intro and meta description.']);
+    if (pos !== null && pos !== undefined && pos > 8 && pos <= 20 && imp >= 200) out.push([2, 'Push it onto page one', 'It sits at position ' + pos.toFixed(1) + ' with ' + fmtInt(imp) + ' impressions. A refresh with a short answer up top, question headings and two or three links from related sep.com pages can move it up.']);
+    if (pos !== null && pos !== undefined && pos <= 10 && imp >= 300 && ctr < 0.01) out.push([3, 'Rewrite the SEO title and meta description', 'It ranks on page one but only ' + fmtPct(ctr) + ' of searchers click. A clearer title and description that match what people search for usually help.']);
+    if (c.imp !== undefined && rows.length >= 2 && rows[rows.length - 2].impressions >= 100 && c.imp <= -0.5 * rows[rows.length - 2].impressions) out.push([4, 'Check why search views dropped', 'Impressions fell by ' + fmtInt(-c.imp) + ' last month. Update anything out of date and make sure the title still matches how people search for the topic.']);
+    if (p.yoast_seo === 'orange') out.push([5, 'Get Yoast SEO to green', 'It reads orange. The Yoast SEO box in WordPress lists the few checks left to fix.']);
+    if (p.yoast_read === 'red' || p.yoast_read === 'orange') out.push([6, 'Get Yoast readability to green', 'It reads ' + p.yoast_read + '. Shorter sentences and paragraphs and a few more subheadings usually fix it.']);
+    if (p.headline_score !== null && p.headline_score !== undefined && p.headline_score < 60) out.push([7, 'Try a stronger headline', 'The headline scores ' + p.headline_score + '. The blog title scorer skill can suggest options that keep the keyphrase.']);
+    return out.sort(function (a, b) { return a[0] - b[0]; }).slice(0, 2);
+  }
   function chip(t, c) { return el('span', 'chip' + (c ? ' ' + c : ''), t); }
 
   function render() {
@@ -238,6 +256,8 @@ a.read{font-size:13px;color:var(--blue)}
       if (p.headline_score !== null) chips.append(chip('Headline score ' + p.headline_score));
       if (p.keyphrase) chips.append(chip('Keyphrase: ' + p.keyphrase));
       chips.append(chip(p.ai_citations ? 'AI: ' + p.ai_citations : 'AI citations: none seen yet'));
+      var rc = recs(p, rows);
+      if (rc.length) { var ol = el('ol', 'recs'); rc.forEach(function (r) { var li = el('li'); li.append(el('b', null, r[1] + '. '), r[2]); ol.append(li); }); open.append(el('h3', null, 'What would help most'), ol); }
       open.append(el('h3', null, 'Search trend' + (p.period ? ' (latest: ' + p.period + ')' : '')), box, el('h3', null, 'Month by month'), rows.length ? table(rows) : chip('No monthly data yet'), el('h3', null, 'Post details'), chips);
       if (safe(p.url)) { var a = el('a', 'read', 'Read the post on sep.com'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; open.append(a); }
       det.append(sum, open);
