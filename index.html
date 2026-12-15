@@ -70,9 +70,9 @@ a.read{font-size:13px;color:var(--blue)}
 .info:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .info .tt{display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;width:240px;white-space:normal;text-align:left;font-weight:400;font-size:12px;line-height:1.4;color:var(--fg);background:var(--card);border:1px solid var(--line);box-shadow:0 4px 16px rgba(14,20,37,.12);border-radius:var(--radius);padding:8px 10px}
 .info:hover .tt,.info:focus .tt{display:block}
-.easynote{margin:-6px 0 10px;font-size:13px;color:var(--muted);text-align:right}.lead{margin:-4px 0 12px;font-size:15px}.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hrow h3{margin-bottom:0}.opprow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.easybtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:600;font-size:15px;text-decoration:underline;white-space:nowrap}
-.easybtn:hover{text-decoration-thickness:2px}
+.easynote{margin:4px 0 10px;font-size:13px;color:var(--muted)}.lead{margin:-4px 0 12px;font-size:15px}.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hrow h3{margin-bottom:0}.opprow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.easyrow{margin:10px 0 4px}.easybtn{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}.easylbl{text-decoration:underline}
+.easybtn:hover .easylbl{text-decoration-thickness:2px}
 .easydot{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6b5e,#d0121b 70%);color:#fff;font-size:10px;font-weight:700;font-style:italic;letter-spacing:-.2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .recs{margin:0;padding:12px 14px 12px 32px;border-radius:var(--radius);background:color-mix(in srgb,var(--blue) 8%,transparent);display:flex;flex-direction:column;gap:6px;font-size:14px}
 .recs b{color:var(--blue)}
@@ -307,10 +307,10 @@ a.read{font-size:13px;color:var(--blue)}
       if (p.ai_citations) chips.append(chip('AI: ' + p.ai_citations));
       var rc = recs(p, rows);
       var op = opp(p), eb = null;
-      if (op.length) { eb = el('a', 'easybtn'); eb.append(el('span', 'easydot', 'easy'), el('span', null, 'Use Claude \u00bb')); eb.href = easy(p, op); eb.target = '_blank'; eb.rel = 'noopener'; eb.title = 'Opens Claude with a ready-made prompt to improve this post'; eb.addEventListener('click', easyClick); }
+      if (op.length) { eb = el('a', 'easybtn'); eb.append(el('span', 'easydot', 'easy'), el('span', 'easylbl', 'Use Claude \u00bb')); eb.href = easy(p, op); eb.target = '_blank'; eb.rel = 'noopener'; eb.title = 'Opens Claude with a ready-made prompt to improve this post'; eb.addEventListener('click', easyClick); }
       function hrow(t) { var h = el('div', 'hrow'); h.append(el('h3', null, t)); if (eb) { h.append(eb); eb = null; } return h; }
       open.append(el('h3', null, 'Search trend' + (p.period ? ' (latest: ' + p.period + ')' : '')), box);
-      if (rc.length) { var ol = el('ol', 'recs'); rc.forEach(function (r) { var li = el('li'); li.append(el('b', null, r[1] + '. '), r[2]); ol.append(li); }); open.append(hrow('What you can do'), el('p', 'lead', lead(p, c)), ol); }
+      if (rc.length) { var ol = el('ol', 'recs'); rc.forEach(function (r) { var li = el('li'); li.append(el('b', null, r[1] + '. '), r[2]); ol.append(li); }); var ebx = eb; eb = null; open.append(hrow('What you can do'), el('p', 'lead', lead(p, c)), ol); if (ebx) { var er = el('div', 'easyrow'); er.append(ebx); open.append(er); } }
       if (D.aio) { var aw = el('div', 'aio'); if (ao) { aw.append(el('p', null, fmtInt(ao.month) + ' times in ' + D.aio.month + ', Google showed this post in an AI Overview or AI Mode answer.')); var wl = el('p', 'meta', 'Weekly, by week ending: ' + D.aio.weeks.map(function (w, i) { return fd(w, { month: 'short', day: 'numeric' }) + ' ' + fmtInt(ao.weekly[i]); }).join(' · ')); aw.append(wl); } else { aw.append(el('p', 'meta', 'Not among the pages Google showed most in AI Overviews in ' + D.aio.month + '. A short, direct answer near the top of the post is what gets picked up.')); } open.append(el('h3', null, 'Google AI Overviews'), aw); }
       open.append(el('h3', null, 'Month by month'), rows.length ? table(rows) : chip('No monthly data yet'), el('h3', null, 'Post details'), chips);
       if (safe(p.url)) { var a = el('a', 'read', 'Read the post on sep.com'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; open.append(a); }
