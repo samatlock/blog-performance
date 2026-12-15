@@ -228,15 +228,15 @@ a.read{font-size:13px;color:var(--blue)}
   // Author actions: things a blogger can do in their own post. Posts under 60 days old get none.
   function ageDays(p) { return p.published ? (new Date(D.updated + 'T12:00:00') - new Date(p.published + 'T12:00:00')) / 864e5 : 999; }
   function recs(p, rows) {
-    var out = [], c = change(p.url), imp = p.impressions || 0, pos = p.position, ctr = p.ctr || 0;
-    if (ageDays(p) < 60) return out;
-    if (p.yoast_seo === 'red' || p.yoast_seo === 'orange') out.push([1, 'Get Yoast SEO to green', 'Open your post in WordPress and scroll to the Yoast box under the editor. It reads ' + p.yoast_seo + ', and it lists each check left to fix. Start with the keyphrase in the title, first paragraph and meta description.']);
-    if (pos !== null && pos !== undefined && pos <= 10 && imp >= 300 && ctr < 0.01) out.push([2, 'Rewrite the SEO title and meta description', 'You rank on page one but only ' + fmtPct(ctr) + ' of searchers click. In the Yoast box, write a title and description that answer what people search for, in plain words.']);
-    if (pos !== null && pos !== undefined && pos > 8 && pos <= 20 && imp >= 200) out.push([3, 'Answer the question up top', 'Google shows this post ' + fmtInt(imp) + ' times a month but ranks it at ' + pos.toFixed(1) + '. Add a two-sentence answer right under the intro and a short FAQ at the end. That is what moves a post onto page one.']);
-    if (c.imp !== undefined && rows.length >= 2 && rows[rows.length - 2].impressions >= 100 && c.imp <= -0.5 * rows[rows.length - 2].impressions) out.push([4, 'Refresh it and share it again', 'Search views fell by ' + fmtInt(-c.imp) + ' last month. Update anything out of date, add the date you updated it, and reshare it on LinkedIn with what changed.']);
-    if (p.yoast_read === 'red' || p.yoast_read === 'orange') out.push([5, 'Get Yoast readability to green', 'The readability tab in the Yoast box reads ' + p.yoast_read + '. Shorter sentences and paragraphs and a few more subheadings usually fix it.']);
-    if (p.headline_score !== null && p.headline_score !== undefined && p.headline_score < 60) out.push([6, 'Try a stronger headline', 'The headline scores ' + p.headline_score + '. Ask Sarah for headline options that keep your keyphrase.']);
-    return out.sort(function (a, b) { return a[0] - b[0]; }).slice(0, 2);
+    var out = [], c = change(p.url), imp = p.impressions || 0, pos = p.position, ctr = p.ctr || 0, has = pos !== null && pos !== undefined;
+    if (!p.keyphrase) out.push([1, 'Pick a focus keyphrase', 'Add the phrase people would search to find this post in the Yoast box, then use it in the title, first paragraph and meta description.']);
+    if (p.yoast_seo && p.yoast_seo !== 'green') out.push([2, 'Get Yoast SEO to green', 'Open your post in WordPress and scroll to the Yoast box under the editor. It reads ' + p.yoast_seo + ', and it lists each check left to fix. Start with the keyphrase in the title, first paragraph and meta description.']);
+    if (imp >= 200 && ctr < 0.01) out.push([3, 'Rewrite the SEO title and meta description', 'Google shows this post ' + fmtInt(imp) + ' times a month but only ' + fmtPct(ctr) + ' of searchers click. In the Yoast box, write a title and description that answer what people search for, in plain words.']);
+    if (has && pos >= 8 && pos <= 20) out.push([4, 'Answer the question up top', 'This post ranks at ' + pos.toFixed(1) + ', close to page one. Add a two-sentence answer right under the intro and a short FAQ at the end. That is what moves a post onto page one.']);
+    if (c.pos !== null && c.pos !== undefined && c.pos < 0) out.push([5, 'Refresh it and share it again', 'It slipped ' + (-c.pos).toFixed(1) + ' spots in search last month. Update anything out of date, add the date you updated it, and reshare it on LinkedIn with what changed.']);
+    if (p.yoast_read && p.yoast_read !== 'green') out.push([6, 'Get Yoast readability to green', 'The readability tab in the Yoast box reads ' + p.yoast_read + '. Shorter sentences and paragraphs and a few more subheadings usually fix it.']);
+    if (p.headline_score !== null && p.headline_score !== undefined && p.headline_score < 60) out.push([7, 'Try a stronger headline', 'The headline scores ' + p.headline_score + '. Ask Sarah for headline options that keep your keyphrase.']);
+    return out.sort(function (a, b) { return a[0] - b[0]; });
   }
   function opp(p) {
     var o = [], c = change(p.url), pos = p.position, imp = p.impressions || 0;
@@ -286,7 +286,6 @@ a.read{font-size:13px;color:var(--blue)}
       if (op.length) { eb = el('a', 'easybtn'); eb.append(el('span', 'easydot', 'easy'), el('span', null, 'Use Claude \u00bb')); eb.href = easy(p, op); eb.target = '_blank'; eb.rel = 'noopener'; eb.title = 'Opens Claude with a ready-made prompt to improve this post'; }
       function hrow(t) { var h = el('div', 'hrow'); h.append(el('h3', null, t)); if (eb) { h.append(eb); eb = null; } return h; }
       if (rc.length) { var ol = el('ol', 'recs'); rc.forEach(function (r) { var li = el('li'); li.append(el('b', null, r[1] + '. '), r[2]); ol.append(li); }); open.append(hrow('What you can do'), ol); }
-      if (op.length) { var ow = el('div', 'chips'); op.forEach(function (t) { ow.append(chip(t, 'warn')); }); open.append(hrow('Opportunities'), ow); }
       if (D.aio) { var aw = el('div', 'aio'); if (ao) { aw.append(el('p', null, fmtInt(ao.month) + ' times in ' + D.aio.month + ', Google showed this post in an AI Overview or AI Mode answer.')); var wl = el('p', 'meta', 'Weekly, by week ending: ' + D.aio.weeks.map(function (w, i) { return fd(w, { month: 'short', day: 'numeric' }) + ' ' + fmtInt(ao.weekly[i]); }).join(' · ')); aw.append(wl); } else { aw.append(el('p', 'meta', 'Not among the pages Google showed most in AI Overviews in ' + D.aio.month + '. A short, direct answer near the top of the post is what gets picked up.')); } open.append(el('h3', null, 'Google AI Overviews'), aw); }
       open.append(el('h3', null, 'Search trend' + (p.period ? ' (latest: ' + p.period + ')' : '')), box, el('h3', null, 'Month by month'), rows.length ? table(rows) : chip('No monthly data yet'), el('h3', null, 'Post details'), chips);
       if (safe(p.url)) { var a = el('a', 'read', 'Read the post on sep.com'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; open.append(a); }
