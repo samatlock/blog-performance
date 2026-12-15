@@ -70,7 +70,7 @@ a.read{font-size:13px;color:var(--blue)}
 .info:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .info .tt{display:none;position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;width:240px;white-space:normal;text-align:left;font-weight:400;font-size:12px;line-height:1.4;color:var(--fg);background:var(--card);border:1px solid var(--line);box-shadow:0 4px 16px rgba(14,20,37,.12);border-radius:var(--radius);padding:8px 10px}
 .info:hover .tt,.info:focus .tt{display:block}
-.lead{margin:-4px 0 12px;font-size:15px}.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hrow h3{margin-bottom:0}.opprow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.easynote{margin:-6px 0 10px;font-size:13px;color:var(--muted);text-align:right}.lead{margin:-4px 0 12px;font-size:15px}.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hrow h3{margin-bottom:0}.opprow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .easybtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:600;font-size:15px;text-decoration:underline;white-space:nowrap}
 .easybtn:hover{text-decoration-thickness:2px}
 .easydot{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6b5e,#d0121b 70%);color:#fff;font-size:10px;font-weight:700;font-style:italic;letter-spacing:-.2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
@@ -238,6 +238,20 @@ a.read{font-size:13px;color:var(--blue)}
     if (p.headline_score !== null && p.headline_score !== undefined && p.headline_score < 60) out.push([7, 'Try a stronger headline', 'The headline scores ' + p.headline_score + '. Ask Sarah for headline options that keep your keyphrase.']);
     return out.sort(function (a, b) { return a[0] - b[0]; });
   }
+  function easyClick(ev) {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+    ev.preventDefault();
+    var a = ev.currentTarget, href = a.href, w = null;
+    try { w = window.open(href, '_blank'); } catch (e) {}
+    if (w) { try { w.opener = null; } catch (e) {} return; }
+    try { window.top.location.href = href; return; } catch (e) {}
+    var q = decodeURIComponent(href.split('?q=')[1] || '');
+    var note = a.parentNode.querySelector('.easynote') || el('p', 'easynote');
+    note.textContent = 'Your browser blocked the new tab here. ';
+    var ok = function () { note.textContent = 'Prompt copied. Open claude.ai and paste it into a new chat, or Ctrl+click (Cmd+click on a Mac) Use Claude.'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(q).then(ok, function () { note.textContent += 'Ctrl+click (Cmd+click on a Mac) Use Claude to open it.'; }); else note.textContent += 'Ctrl+click (Cmd+click on a Mac) Use Claude to open it.';
+    a.parentNode.after(note);
+  }
   function lead(p, c) {
     var pos = p.position, imp = p.impressions || 0, ctr = p.ctr || 0, has = pos !== null && pos !== undefined;
     if (!has || imp < 50) return 'Your post isn\u2019t showing up in search much yet. These fixes can help Google find it.';
@@ -293,7 +307,7 @@ a.read{font-size:13px;color:var(--blue)}
       if (p.ai_citations) chips.append(chip('AI: ' + p.ai_citations));
       var rc = recs(p, rows);
       var op = opp(p), eb = null;
-      if (op.length) { eb = el('a', 'easybtn'); eb.append(el('span', 'easydot', 'easy'), el('span', null, 'Use Claude \u00bb')); eb.href = easy(p, op); eb.target = '_blank'; eb.rel = 'noopener'; eb.title = 'Opens Claude with a ready-made prompt to improve this post'; }
+      if (op.length) { eb = el('a', 'easybtn'); eb.append(el('span', 'easydot', 'easy'), el('span', null, 'Use Claude \u00bb')); eb.href = easy(p, op); eb.target = '_blank'; eb.rel = 'noopener'; eb.title = 'Opens Claude with a ready-made prompt to improve this post'; eb.addEventListener('click', easyClick); }
       function hrow(t) { var h = el('div', 'hrow'); h.append(el('h3', null, t)); if (eb) { h.append(eb); eb = null; } return h; }
       open.append(el('h3', null, 'Search trend' + (p.period ? ' (latest: ' + p.period + ')' : '')), box);
       if (rc.length) { var ol = el('ol', 'recs'); rc.forEach(function (r) { var li = el('li'); li.append(el('b', null, r[1] + '. '), r[2]); ol.append(li); }); open.append(hrow('What you can do'), el('p', 'lead', lead(p, c)), ol); }
